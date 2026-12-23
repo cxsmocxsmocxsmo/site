@@ -87,7 +87,8 @@ gallery.onclick=e=>{
  const button=e.target.closest('.toggle')
  if(button)notes(button)
 }
-// Touch events keep their original target as the page scrolls.
+// Keep one cover active through momentum scrolling, even without touch events.
+const phone=matchMedia('(hover:none), (pointer:coarse), (max-width:640px)')
 let touched=null,finger=null,touchFrame=0,touchTimer
 function highlightTouch(tile){
  if(tile===touched)return
@@ -99,18 +100,24 @@ function highlightTouch(tile){
  }
 }
 function trackTouch(){
- if(!finger||touchFrame)return
+ if(touchFrame||(!phone.matches&&!finger&&!touched))return
  touchFrame=requestAnimationFrame(()=>{
   touchFrame=0
-  if(!finger)return
-  const tile=document.elementFromPoint(finger.clientX,finger.clientY)?.closest('.tile')
+  if(modal.open)return
+  if(!phone.matches&&!finger)return highlightTouch(null)
+  const bounds=gallery.getBoundingClientRect()
+  if(bounds.bottom<=46||bounds.top>=innerHeight)return highlightTouch(null)
+  const y=Math.min(bounds.bottom-2,Math.max(bounds.top+2,innerHeight*.5))
+  const x=mode==='grid'&&gallery.firstElementChild?gallery.firstElementChild.offsetWidth/2:innerWidth*.5
+  const at=(x,y)=>document.elementFromPoint(x,y)?.closest('.tile')
+  const tile=(finger&&at(finger.clientX,finger.clientY))||at(x,y)
   highlightTouch(tile&&gallery.contains(tile)?tile:null)
  })
 }
 function endTouch(){
  finger=null
  clearTimeout(touchTimer)
- touchTimer=setTimeout(()=>highlightTouch(null),450)
+ touchTimer=setTimeout(trackTouch,360)
 }
 function moveTouch(e){
  if(e.touches.length!==1)return endTouch()
@@ -125,7 +132,12 @@ gallery.addEventListener('touchstart',e=>{
 gallery.addEventListener('touchmove',moveTouch,{passive:true})
 gallery.addEventListener('touchend',endTouch,{passive:true})
 gallery.addEventListener('touchcancel',endTouch,{passive:true})
-document.addEventListener('scroll',trackTouch,{passive:true,capture:true})
+gallery.addEventListener('scroll',trackTouch,{passive:true})
+window.addEventListener('scroll',trackTouch,{passive:true})
+window.addEventListener('resize',trackTouch)
+window.addEventListener('pageshow',trackTouch)
+modal.addEventListener('close',trackTouch)
+setTimeout(trackTouch,1550)
 function render(){
  notes(null)
  reveal.disconnect()
@@ -202,7 +214,7 @@ for(const button of document.querySelectorAll('.display button')){
    else if(mode==='list'||b.width===gallery.clientWidth)motion(el,[{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],380)
    else motion(el.querySelector('.picture'),[{transformOrigin:'top left',transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${b.width/a.width})`,opacity:.72},{transformOrigin:'top left',transform:'none',opacity:1}],500)
   })
-  syncStrip();scrollArt()
+  syncStrip();scrollArt();trackTouch()
  }
 }
 render()
