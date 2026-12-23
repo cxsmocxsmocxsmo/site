@@ -192,5 +192,18 @@ footer a[href^="mailto:"]{text-transform:none}
 .counter{flex:none}
 @media(max-width:650px){.counter{font-size:10px;flex-direction:column;align-items:start;justify-content:center}.roles{font-size:10px}.counter:before{top:calc(50% - 3px)}}
 @media(max-width:390px){.tools{gap:5px;padding-left:8px}.counter{letter-spacing:0;font-size:9px;padding-left:10px}.display button{width:30px}}
-@media(pointer:coarse){.refraction.moving{opacity:.48}.ripple{filter:url(#refraction)}}
-@media(prefers-reduced-motion:reduce){.roles div{animation:none}.roles{overflow-x:auto;mask:none}.roles div+div{display:none}.ripple{filter:none}}
+@media(hover:none),(pointer:coarse){
+ .refraction,.fringe{display:none}
+ .picture img{transition:transform .22s ease-out}
+ .picture:active img{transform:scale(1.012)}
+}
+.playbar{display:flex;align-items:center;gap:10px;padding:0 10px;font:11px monospace;transition:opacity .32s}
+.playbar input{flex:1;min-width:0;height:38px;accent-color:var(--pink);cursor:pointer}
+.playbar button{min-height:44px;min-width:46px}
+.playbar button:hover{color:var(--hot)}
+.playbar.idle:not(:has(:focus-visible)):not(:active){opacity:0}
+.playbar.idle:not(:has(:focus-visible)):not(:active)>*{pointer-events:none}
+#screen:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:20;background:black;display:flex;flex-direction:column;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+#screen:is(:fullscreen,.expanded) iframe{flex:1;min-height:0}
+@media(prefers-reduced-motion:reduce){.picture:active img{transform:none}.playbar{transition:none}}
+@media(prefers-reduced-motion:reduce){.roles div{animation:none}.roles{overflow-x:auto;mask:none}.roles div+div{display:none}}

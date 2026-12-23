@@ -188,7 +188,56 @@ function loadYT(){
  })
  return ytApi
 }
+let clearControls
+function playbackBar(screen,video){
+ const bar=document.createElement('div')
+ bar.className='playbar'
+ bar.innerHTML='<button>Play</button><input aria-label="Seek video" type="range" min="0" max="100" step="1" value="0"><button>Mute</button><button>Expand</button>'
+ const [play,seek,sound,expand]=bar.children
+ screen.append(bar)
+ let idle,dragging=false,muted
+ function wake(){
+  clearTimeout(idle)
+  bar.classList.remove('idle')
+  if(video.getPlayerState()===1&&!video.isMuted())idle=setTimeout(()=>bar.classList.add('idle'),2000)
+ }
+ function sync(){
+  play.textContent=video.getPlayerState()===1?'Pause':'Play'
+  if(muted!==video.isMuted()){muted=video.isMuted();sound.textContent=muted?'Unmute':'Mute';wake()}
+  expand.textContent=document.fullscreenElement===screen||screen.classList.contains('expanded')?'Exit':'Expand'
+  if(!dragging){
+   seek.max=Math.ceil(video.getDuration()||0)
+   seek.value=video.getCurrentTime()||0
+  }
+ }
+ play.onclick=()=>video.getPlayerState()===1?video.pauseVideo():video.playVideo()
+ sound.onclick=()=>{if(video.isMuted())video.unMute();else video.mute()}
+ seek.oninput=()=>{dragging=true}
+ seek.onchange=()=>{dragging=false;video.seekTo(Number(seek.value),true)}
+ seek.onblur=()=>{dragging=false}
+ expand.onclick=async()=>{
+  if(document.fullscreenElement===screen)await document.exitFullscreen()
+  else if(screen.classList.contains('expanded'))screen.classList.remove('expanded')
+  else try{await screen.requestFullscreen()}catch{screen.classList.add('expanded')}
+  sync();wake()
+ }
+ const events=['pointermove','pointerdown','focusin','keydown']
+ events.forEach(name=>screen.addEventListener(name,wake))
+ screen.onfullscreenchange=()=>{sync();wake()}
+ const timer=setInterval(sync,500)
+ clearControls=()=>{
+  clearInterval(timer);clearTimeout(idle)
+  events.forEach(name=>screen.removeEventListener(name,wake))
+  screen.onfullscreenchange=null
+  screen.classList.remove('expanded')
+  if(document.fullscreenElement===screen)document.exitFullscreen().catch(()=>{})
+  bar.remove()
+ }
+ sync();wake()
+ return ()=>{sync();wake()}
+}
 function releasePlayer(){
+ clearControls?.();clearControls=null
  if(ytPlayer){const prior=ytPlayer;ytPlayer=null;prior.destroy()}
 }
 function player(p,n){
@@ -213,6 +262,7 @@ function player(p,n){
   url.searchParams.set('enablejsapi','1')
   url.searchParams.set('playsinline','1')
   url.searchParams.set('autoplay','1')
+  url.searchParams.set('controls','0')
  }
  const frame=document.createElement('iframe')
  frame.title=p.title;frame.className=url.hostname==='www.instagram.com'?'insta':''
@@ -220,11 +270,29 @@ function player(p,n){
  frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write; accelerometer; gyroscope; web-share'
  frame.allowFullscreen=true;frame.src=url.href
  screen.replaceChildren(frame)
- if(youtube)loadYT().then(api=>{
+ if(!youtube)return
+ let ready=false,refresh
+ function fallback(){
+  if(ready||!frame.isConnected)return
+  const native=frame.cloneNode(false)
+  url.searchParams.set('controls','1')
+  url.searchParams.delete('enablejsapi')
+  native.src=url.href
+  releasePlayer()
+  screen.replaceChildren(native)
+ }
+ const timeout=setTimeout(fallback,10000)
+ loadYT().then(api=>{
   if(!frame.isConnected)return
   let retried=false,started=false
   ytPlayer=new api.Player(frame,{events:{
-   onStateChange:event=>{if(event.data===1)started=true},
+   onReady:event=>{
+    if(!frame.isConnected)return
+    clearTimeout(timeout)
+    refresh=playbackBar(screen,event.target)
+    ready=true
+   },
+   onStateChange:event=>{if(event.data===1)started=true;if(frame.isConnected)refresh?.()},
    onAutoplayBlocked:event=>{
     if(!frame.isConnected||retried||started)return
     retried=true
@@ -234,7 +302,7 @@ function player(p,n){
    onError:event=>{
    if(event.data===153&&frame.isConnected){releasePlayer();help(false)}
   }}})
- }).catch(()=>{/* Native iframe playback remains available without the JS API. */})
+ }).catch(fallback)
 }
 let current=null,previous='',direction=0
 function adjacent(step){
@@ -278,7 +346,7 @@ $('#close').onclick=dismiss
 modal.onclick=e=>{if(e.target===modal)dismiss()}
 modal.oncancel=e=>{e.preventDefault();dismiss()}
 window.onkeydown=e=>{
- if(e.altKey||e.metaKey||e.target===range)return
+ if(e.altKey||e.metaKey||e.target instanceof HTMLInputElement||document.fullscreenElement||$('#screen.expanded'))return
  if(e.key==='Escape'&&!modal.open)notes(null)
  const step=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0
  if(step){
@@ -331,34 +399,10 @@ function refract(){
  rest=setTimeout(fade,95)
 }
 document.addEventListener('pointermove',event=>{
- if(event.pointerType!=='mouse'||reduced.matches)return
+ if(event.pointerType!=='mouse'||reduced.matches||!matchMedia('(hover:hover)').matches)return
  px=event.clientX;py=event.clientY
  if(!paint)paint=requestAnimationFrame(refract)
 },{passive:true})
-const touchScreen=matchMedia('(pointer:coarse)')
-let fingerX,fingerY,target,clearTouch
-document.addEventListener('touchstart',e=>{
- fingerX=e.touches[0]?.clientX;fingerY=e.touches[0]?.clientY
-},{passive:true})
-document.addEventListener('touchmove',e=>{
- fingerX=e.touches[0]?.clientX;fingerY=e.touches[0]?.clientY
-},{passive:true})
-function touchRipple(){
- if(reduced.matches||!touchScreen.matches)return
- px=fingerX??innerWidth*.5;py=fingerY??innerHeight*.54
- // WebKit does not consistently render SVG filters on a backdrop.
- if(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent)){
-  if(!paint)paint=requestAnimationFrame(()=>{
-   paint=0
-   const next=document.elementFromPoint(px,py)?.closest('.picture,.caption,.tools,header,.contact,.notes,.trusted,footer,dialog h2,dialog p')
-   if(next!==target){target?.classList.remove('ripple');target=next}
-   target?.classList.add('ripple')
-   clearTimeout(clearTouch);clearTouch=setTimeout(()=>target?.classList.remove('ripple'),145)
-  })
- }else if(!paint)paint=requestAnimationFrame(refract)
-}
-document.addEventListener('scroll',touchRipple,{passive:true,capture:true})
-window.addEventListener('scroll',touchRipple,{passive:true})
 document.documentElement.addEventListener('pointerleave',fade)
 window.addEventListener('blur',fade)
 modal.addEventListener('close',fade)
