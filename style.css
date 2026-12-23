@@ -22,6 +22,8 @@ header,.tools,footer,.actions,.stripfoot,.links,aside,.bio,.caption{display:flex
 .picture img{height:100%;width:100%;object-fit:contain;filter:grayscale(1);transition:filter .55s var(--ease)}
 .tile:focus-within img{filter:none}
 @media(hover:hover){.tile:hover img{filter:none}}
+.tile.touch-color .picture img:not(.fringe){filter:none}
+.tile.touch-color .num{color:var(--hot)}
 .caption{height:49px;gap:12px;padding:0 4px 0 15px}
 .caption a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;letter-spacing:.01em;font:13px var(--mono);height:100%}
 .caption b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -193,9 +195,7 @@ footer a[href^="mailto:"]{text-transform:none}
 @media(max-width:650px){.counter{font-size:10px;flex-direction:column;align-items:start;justify-content:center}.roles{font-size:10px}.counter:before{top:calc(50% - 3px)}}
 @media(max-width:390px){.tools{gap:5px;padding-left:8px}.counter{letter-spacing:0;font-size:9px;padding-left:10px}.display button{width:30px}}
 @media(hover:none),(pointer:coarse){
- .refraction,.fringe{display:none}
- .picture img{transition:transform .22s ease-out}
- .picture:active img{transform:scale(1.012)}
+ .refraction{display:none}
 }
 .playbar{display:flex;align-items:center;gap:10px;padding:0 10px;font:11px monospace;transition:opacity .32s}
 .playbar input{flex:1;min-width:0;height:38px;accent-color:var(--pink);cursor:pointer}
@@ -205,5 +205,5 @@ footer a[href^="mailto:"]{text-transform:none}
 .playbar.idle:not(:has(:focus-visible)):not(:active)>*{pointer-events:none}
 #screen:is(:fullscreen,.expanded){position:fixed;inset:0;z-index:20;background:black;display:flex;flex-direction:column;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
 #screen:is(:fullscreen,.expanded) iframe{flex:1;min-height:0}
-@media(prefers-reduced-motion:reduce){.picture:active img{transform:none}.playbar{transition:none}}
+@media(prefers-reduced-motion:reduce){.picture img{transition:none}.playbar{transition:none}}
 @media(prefers-reduced-motion:reduce){.roles div{animation:none}.roles{overflow-x:auto;mask:none}.roles div+div{display:none}}

@@ -87,6 +87,45 @@ gallery.onclick=e=>{
  const button=e.target.closest('.toggle')
  if(button)notes(button)
 }
+// Touch events keep their original target as the page scrolls.
+let touched=null,finger=null,touchFrame=0,touchTimer
+function highlightTouch(tile){
+ if(tile===touched)return
+ touched?.classList.remove('touch-color')
+ touched=tile
+ if(tile){
+  tile.classList.add('touch-color')
+  tile.dispatchEvent(new Event('touchpreview'))
+ }
+}
+function trackTouch(){
+ if(!finger||touchFrame)return
+ touchFrame=requestAnimationFrame(()=>{
+  touchFrame=0
+  if(!finger)return
+  const tile=document.elementFromPoint(finger.clientX,finger.clientY)?.closest('.tile')
+  highlightTouch(tile&&gallery.contains(tile)?tile:null)
+ })
+}
+function endTouch(){
+ finger=null
+ clearTimeout(touchTimer)
+ touchTimer=setTimeout(()=>highlightTouch(null),450)
+}
+function moveTouch(e){
+ if(e.touches.length!==1)return endTouch()
+ clearTimeout(touchTimer)
+ finger=e.touches[0]
+ trackTouch()
+}
+gallery.addEventListener('touchstart',e=>{
+ moveTouch(e)
+ if(finger)highlightTouch(e.target.closest('.tile'))
+},{passive:true})
+gallery.addEventListener('touchmove',moveTouch,{passive:true})
+gallery.addEventListener('touchend',endTouch,{passive:true})
+gallery.addEventListener('touchcancel',endTouch,{passive:true})
+document.addEventListener('scroll',trackTouch,{passive:true,capture:true})
 function render(){
  notes(null)
  reveal.disconnect()
@@ -96,7 +135,7 @@ function render(){
   reveal.observe(item)
   const image=item.querySelector('.picture img')
   function split(){
-   if(reduced.matches)return
+   if(reduced.matches||image.nextElementSibling)return
    const layer=image.cloneNode()
    layer.className='fringe'
    layer.loading='eager'
@@ -104,6 +143,7 @@ function render(){
    layer.addEventListener('animationend',()=>layer.remove(),{once:true})
    setTimeout(()=>layer.remove(),520)
   }
+  item.addEventListener('touchpreview',split)
   item.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')split()})
   item.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))split()})
  }
