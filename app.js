@@ -212,6 +212,7 @@ function player(p,n){
   url.searchParams.set('origin',location.origin)
   url.searchParams.set('enablejsapi','1')
   url.searchParams.set('playsinline','1')
+  url.searchParams.set('autoplay','1')
  }
  const frame=document.createElement('iframe')
  frame.title=p.title;frame.className=url.hostname==='www.instagram.com'?'insta':''
@@ -221,7 +222,16 @@ function player(p,n){
  screen.replaceChildren(frame)
  if(youtube)loadYT().then(api=>{
   if(!frame.isConnected)return
-  ytPlayer=new api.Player(frame,{events:{onError:event=>{
+  let retried=false,started=false
+  ytPlayer=new api.Player(frame,{events:{
+   onStateChange:event=>{if(event.data===1)started=true},
+   onAutoplayBlocked:event=>{
+    if(!frame.isConnected||retried||started)return
+    retried=true
+    event.target.mute()
+    event.target.playVideo()
+   },
+   onError:event=>{
    if(event.data===153&&frame.isConnected){releasePlayer();help(false)}
   }}})
  }).catch(()=>{/* Native iframe playback remains available without the JS API. */})
