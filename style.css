@@ -79,7 +79,7 @@ dialog small{display:block;margin-top:20px;color:#ff84bd}dialog p{letter-spacing
 .contact{text-align:center}.contact #heading{font:14px var(--mono);color:#ff7cbb;margin-bottom:18px}.contact .email{font-size:min(10vw,118px)}.contact .actions{justify-content:center}
 .contact aside{justify-content:center;margin-top:30px}
 .playbackHelp{padding:clamp(26px,6vw,80px);margin:auto;text-align:center;line-height:1.45;background:#211823}.playbackHelp b{display:block;margin-bottom:10px;color:#ffd1e4}.playbackHelp button{margin:16px auto 0}
-@media(min-width:1600px){.caption{height:56px;padding-left:22px}.caption a{font-size:17px}.notes:not(.list .notes){bottom:56px}}
+@media(min-width:1600px){.caption{height:56px;padding-left:22px}.caption a{font-size:17px}}
 @media(max-width:960px){
  
  #gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -180,4 +180,17 @@ nav i:before{left:4px;border-right:none}nav i:after{right:4px;border-left:none}
 .refraction.moving{opacity:.56;transition-duration:.075s}
 .picture:focus-visible{outline:2px solid var(--hot);outline-offset:-3px}
 footer a[href^="mailto:"]{text-transform:none}
-@media(prefers-reduced-motion:reduce),(hover:none){.refraction{display:none}}
+@media(prefers-reduced-motion:reduce){.refraction{display:none}}
+
+#gallery:not(.list) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:start}
+#gallery:not(.list) .picture,#gallery:not(.list) .notes{grid-area:1/1}
+#gallery:not(.list) .notes{inset:0 0 -1px}
+#gallery:not(.list) .caption{grid-area:2/1}
+.roles{flex:1;min-width:0;display:flex;overflow:hidden;color:#ddd;font:500 12px/1.35 var(--mono);letter-spacing:.035em;mask-image:linear-gradient(90deg,transparent,#000 min(22px,12%),#000 max(88%,100% - 22px),transparent)}
+.roles div{white-space:nowrap;flex:none;padding-right:1ch;animation:roles 22s linear infinite}
+@keyframes roles{to{transform:translateX(-100%)}}
+.counter{flex:none}
+@media(max-width:650px){.counter{font-size:10px;flex-direction:column;align-items:start;justify-content:center}.roles{font-size:10px}.counter:before{top:calc(50% - 3px)}}
+@media(max-width:390px){.tools{gap:5px;padding-left:8px}.counter{letter-spacing:0;font-size:9px;padding-left:10px}.display button{width:30px}}
+@media(pointer:coarse){.refraction.moving{opacity:.48}.ripple{filter:url(#refraction)}}
+@media(prefers-reduced-motion:reduce){.roles div{animation:none}.roles{overflow-x:auto;mask:none}.roles div+div{display:none}.ripple{filter:none}}

@@ -26,14 +26,25 @@ function scrollArt(){
 }
 window.addEventListener('scroll',()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(scrollArt)},{passive:true})
 const opening=[1,4,5,3,2,11,7,6,12]
-const archive=[...opening.map(i=>projects[i]),...projects.slice(1).filter(p=>!opening.includes(p.id))]
+const roles=$('.roles'),unit=roles.firstElementChild
+function repeatRoles(){
+ const count=Math.ceil(roles.clientWidth/Math.max(1,unit.offsetWidth))+1
+ while(roles.children.length<count){
+  const copy=unit.cloneNode(true);copy.setAttribute('aria-hidden','true');roles.append(copy)
+ }
+}
+new ResizeObserver(repeatRoles).observe(roles)
+repeatRoles()
+const archive=[...opening.map(i=>projects[i]).filter(Boolean),...projects.slice(1).filter(p=>p&&!opening.includes(p.id))]
 const scrub=$('.scrub'),range=$('.scrub input'),visible=archive
 if(typeof catalog!=='undefined'){
  const clean=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
- for(const p of catalog.added) projects.push({...p,title:clean(p.title),type:clean(p.type),credit:clean(p.description),path:'film-'+p.id,clips:[p.url],cover:'covers/'+p.id})
- const byId=new Map(projects.slice(1).map(p=>[p.id,p]))
+ for(const p of catalog.added) projects.push({...p,title:clean(p.title),type:clean(p.type),credit:clean(p.description),path:'film-'+p.id,clips:[p.url],cover:p.coverFile||'covers/'+p.id})
+ const byId=new Map(projects.slice(1).filter(Boolean).map(p=>[p.id,p]))
  archive.splice(0,archive.length,...catalog.order.map(id=>byId.get(id)).filter(Boolean))
 }
+if(!archive.some(p=>p.path==='reel'))$('nav a[href="#reel"]').hidden=true
+if(!archive.length)$('.display').hidden=true
 let mode='grid',infoButton=null
 const pad=x=>String(x).padStart(2,'0')
 const reveal=new IntersectionObserver(entries=>{
@@ -109,6 +120,7 @@ function syncStrip(){
  }
 }
 function advance(step){
+ if(!gallery.firstElementChild)return
  hold()
  const extent=gallery.firstElementChild.offsetWidth+3
  const target=step>0?Math.floor((gallery.scrollLeft+2)/extent)+1:Math.ceil((gallery.scrollLeft-2)/extent)-1
@@ -155,7 +167,8 @@ for(const button of document.querySelectorAll('.display button')){
 }
 render()
 function embed(p,n){
- if(p.cover)return p.url
+ if(p.urls)return p.urls[n]
+ if(p.url)return p.url
  const key=p.clips[n],short=key.slice(1)
  if(p.id===1)return 'https://www.youtube-nocookie.com/embed/'+key+'?color=white&loop=1&modestbranding=1&playlist='+key+'&rel=0'
  if(p.id===4)return 'https://www.instagram.com/'+(key[0]==='r'?'reel':'p')+'/'+short+'/embed/'
@@ -221,7 +234,7 @@ function adjacent(step){
  location.replace('#'+items[(items.indexOf(current)+step+items.length)%items.length].path)
 }
 function route(){
- const hash=location.hash.slice(1),p=projects.find(p=>p&&p.path===hash)
+ const hash=location.hash.slice(1),p=archive.find(p=>p.path===hash)
  releasePlayer()
  current=p
  const detail=$('#detail')
@@ -236,7 +249,7 @@ function route(){
  motion(detail,[{opacity:0,transform:'translateX('+direction*54+'px) scale(.974)'},{opacity:1,transform:'none'}],440)
  direction=0
  if(!p){
-  detail.innerHTML='<section class="contact"><h2 id="heading">Contact</h2><a class="email" href="mailto:work@cxsmo.xyz">work@cxsmo.xyz</a><div class="actions"><button class="glass" id="copy">Copy email</button><a href="https://cxsmo.xyz/contact" class="glass" target="_blank">Contact form</a></div></section>'
+  detail.innerHTML='<section class="contact"><h2 id="heading">Contact</h2><a class="email" href="mailto:work@cxsmo.xyz">work@cxsmo.xyz</a><div class="actions"><button class="glass" id="copy">Copy email</button></div></section>'
   $('.contact').append($('header aside').cloneNode(true))
   $('#copy').onclick=async()=>{
    const btn=$('#copy')
@@ -312,6 +325,30 @@ document.addEventListener('pointermove',event=>{
  px=event.clientX;py=event.clientY
  if(!paint)paint=requestAnimationFrame(refract)
 },{passive:true})
+const touchScreen=matchMedia('(pointer:coarse)')
+let fingerX,fingerY,target,clearTouch
+document.addEventListener('touchstart',e=>{
+ fingerX=e.touches[0]?.clientX;fingerY=e.touches[0]?.clientY
+},{passive:true})
+document.addEventListener('touchmove',e=>{
+ fingerX=e.touches[0]?.clientX;fingerY=e.touches[0]?.clientY
+},{passive:true})
+function touchRipple(){
+ if(reduced.matches||!touchScreen.matches)return
+ px=fingerX??innerWidth*.5;py=fingerY??innerHeight*.54
+ // WebKit does not consistently render SVG filters on a backdrop.
+ if(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\//.test(navigator.userAgent)){
+  if(!paint)paint=requestAnimationFrame(()=>{
+   paint=0
+   const next=document.elementFromPoint(px,py)?.closest('.picture,.caption,.tools,header,.contact,.notes,.trusted,footer,dialog h2,dialog p')
+   if(next!==target){target?.classList.remove('ripple');target=next}
+   target?.classList.add('ripple')
+   clearTimeout(clearTouch);clearTouch=setTimeout(()=>target?.classList.remove('ripple'),145)
+  })
+ }else if(!paint)paint=requestAnimationFrame(refract)
+}
+document.addEventListener('scroll',touchRipple,{passive:true,capture:true})
+window.addEventListener('scroll',touchRipple,{passive:true})
 document.documentElement.addEventListener('pointerleave',fade)
 window.addEventListener('blur',fade)
 modal.addEventListener('close',fade)
