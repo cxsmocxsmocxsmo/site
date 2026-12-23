@@ -20,9 +20,9 @@ header,.tools,footer,.actions,.stripfoot,.links,aside,.bio,.caption{display:flex
 .tile{position:relative;min-width:0;isolation:isolate;background:var(--ink)}
 .picture{display:block;position:relative;overflow:hidden;background:#1d1d1d;aspect-ratio:21/9;width:100%}
 .picture img{height:100%;width:100%;object-fit:contain;filter:grayscale(1);transition:filter .55s var(--ease)}
-.tile:focus-within img{filter:none}
-@media(hover:hover){.tile:hover img{filter:none}}
-.tile.touch-color .picture img:not(.fringe){filter:none}
+.tile:has(:focus-visible) img{filter:none}
+@media(hover:hover) and (pointer:fine){.tile:hover img{filter:none}}
+.tile.touch-color .picture img:not(.fringe){filter:grayscale(0);transition-duration:.18s}
 .tile.touch-color .num{color:var(--hot)}
 .caption{height:49px;gap:12px;padding:0 4px 0 15px}
 .caption a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;letter-spacing:.01em;font:13px var(--mono);height:100%}

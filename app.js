@@ -87,57 +87,44 @@ gallery.onclick=e=>{
  const button=e.target.closest('.toggle')
  if(button)notes(button)
 }
-// Keep one cover active through momentum scrolling, even without touch events.
-const phone=matchMedia('(hover:none), (pointer:coarse), (max-width:640px)')
-let touched=null,finger=null,touchFrame=0,touchTimer
+// Only a live finger can activate a touch preview.
+let touched=null,finger=null,touchFrame=0
 function highlightTouch(tile){
  if(tile===touched)return
  touched?.classList.remove('touch-color')
+ touched?.querySelector('.fringe')?.remove()
  touched=tile
  if(tile){
   tile.classList.add('touch-color')
   tile.dispatchEvent(new Event('touchpreview'))
  }
 }
+function previewFinger(){
+ touchFrame=0
+ if(!finger||modal.open)return highlightTouch(null)
+ const tile=document.elementFromPoint(finger.clientX,finger.clientY)?.closest('.tile')
+ highlightTouch(tile&&gallery.contains(tile)?tile:null)
+}
 function trackTouch(){
- if(touchFrame||(!phone.matches&&!finger&&!touched))return
- touchFrame=requestAnimationFrame(()=>{
-  touchFrame=0
-  if(modal.open)return
-  if(!phone.matches&&!finger)return highlightTouch(null)
-  const bounds=gallery.getBoundingClientRect()
-  if(bounds.bottom<=46||bounds.top>=innerHeight)return highlightTouch(null)
-  const y=Math.min(bounds.bottom-2,Math.max(bounds.top+2,innerHeight*.5))
-  const x=mode==='grid'&&gallery.firstElementChild?gallery.firstElementChild.offsetWidth/2:innerWidth*.5
-  const at=(x,y)=>document.elementFromPoint(x,y)?.closest('.tile')
-  const tile=(finger&&at(finger.clientX,finger.clientY))||at(x,y)
-  highlightTouch(tile&&gallery.contains(tile)?tile:null)
- })
+ if(finger&&!touchFrame)touchFrame=requestAnimationFrame(previewFinger)
 }
 function endTouch(){
  finger=null
- clearTimeout(touchTimer)
- touchTimer=setTimeout(trackTouch,360)
+ cancelAnimationFrame(touchFrame)
+ touchFrame=0
+ highlightTouch(null)
 }
 function moveTouch(e){
- if(e.touches.length!==1)return endTouch()
- clearTimeout(touchTimer)
+ if(e.touches.length!==1||modal.open)return endTouch()
  finger=e.touches[0]
- trackTouch()
+ if(e.type==='touchstart')previewFinger()
+ else trackTouch()
 }
-gallery.addEventListener('touchstart',e=>{
- moveTouch(e)
- if(finger)highlightTouch(e.target.closest('.tile'))
-},{passive:true})
-gallery.addEventListener('touchmove',moveTouch,{passive:true})
-gallery.addEventListener('touchend',endTouch,{passive:true})
-gallery.addEventListener('touchcancel',endTouch,{passive:true})
-gallery.addEventListener('scroll',trackTouch,{passive:true})
-window.addEventListener('scroll',trackTouch,{passive:true})
-window.addEventListener('resize',trackTouch)
-window.addEventListener('pageshow',trackTouch)
-modal.addEventListener('close',trackTouch)
-setTimeout(trackTouch,1550)
+for(const name of ['touchstart','touchmove'])document.addEventListener(name,moveTouch,{passive:true,capture:true})
+for(const name of ['touchend','touchcancel','visibilitychange'])document.addEventListener(name,endTouch,true)
+window.addEventListener('blur',endTouch)
+window.addEventListener('pagehide',endTouch)
+document.addEventListener('scroll',trackTouch,{passive:true,capture:true})
 function render(){
  notes(null)
  reveal.disconnect()
@@ -214,7 +201,7 @@ for(const button of document.querySelectorAll('.display button')){
    else if(mode==='list'||b.width===gallery.clientWidth)motion(el,[{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],380)
    else motion(el.querySelector('.picture'),[{transformOrigin:'top left',transform:`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${b.width/a.width})`,opacity:.72},{transformOrigin:'top left',transform:'none',opacity:1}],500)
   })
-  syncStrip();scrollArt();trackTouch()
+  syncStrip();scrollArt()
  }
 }
 render()
@@ -364,6 +351,7 @@ function adjacent(step){
  location.replace('#'+items[(items.indexOf(current)+step+items.length)%items.length].path)
 }
 function route(){
+ endTouch()
  const hash=location.hash.slice(1),p=archive.find(p=>p.path===hash)
  releasePlayer()
  current=p
