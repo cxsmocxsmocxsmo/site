@@ -183,8 +183,8 @@ footer a[href^="mailto:"]{text-transform:none}
 @media(prefers-reduced-motion:reduce){.refraction{display:none}}
 
 #gallery:not(.list) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:start}
-#gallery:not(.list) .picture,#gallery:not(.list) .notes{grid-area:1/1}
-#gallery:not(.list) .notes{inset:0 0 -1px}
+#gallery:not(.list) .picture,#gallery:not(.list) .notes{grid-area:1/1/2/2}
+#gallery:not(.list) .notes{inset:0}
 #gallery:not(.list) .caption{grid-area:2/1}
 .roles{flex:1;min-width:0;display:flex;overflow:hidden;color:#ddd;font:500 12px/1.35 var(--mono);letter-spacing:.035em;mask-image:linear-gradient(90deg,transparent,#000 min(22px,12%),#000 max(88%,100% - 22px),transparent)}
 .roles div{white-space:nowrap;flex:none;padding-right:1ch;animation:roles 22s linear infinite}
