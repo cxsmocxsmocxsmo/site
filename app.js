@@ -5,19 +5,35 @@ const splash=$('#splash')
 if(reduced.matches||location.hash)splash.remove()
 else{
  const paint=splash.querySelector('img')
- function dismissIntro(){
-  splash.classList.add('done')
-  setTimeout(()=>splash.remove(),410)
+ const controls=new AbortController()
+ let timer
+ function finishIntro(){
+  clearTimeout(timer)
+  controls.abort()
+  splash.remove()
  }
- if(paint.complete&&paint.naturalWidth===0)splash.remove()
- else if(paint.complete)setTimeout(dismissIntro,2350)
- else{
-  paint.onload=()=>setTimeout(dismissIntro,2350)
-  paint.onerror=()=>splash.remove()
+ splash.addEventListener('animationend',e=>{
+  if(e.animationName==='pinkBloom'||(e.target===splash&&e.animationName==='pinkDissolve'))finishIntro()
+ },{signal:controls.signal})
+ function dismissIntro(event){
+  if(!splash.isConnected||splash.classList.contains('skip'))return
+  if(event){
+   splash.classList.add('skip')
+   gallery.querySelectorAll('.tile').forEach(tile=>tile.getAnimations().forEach(a=>a.finish()))
+  }else splash.classList.add('done')
+  clearTimeout(timer)
+  timer=setTimeout(finishIntro,event?650:2000)
  }
- const skip=()=>{if(splash.isConnected){splash.remove();gallery.querySelectorAll('.tile').forEach(tile=>tile.getAnimations().forEach(a=>a.finish()))}}
- for(const name of ['pointerdown','wheel','keydown','hashchange'])window.addEventListener(name,skip,{once:true,passive:true})
- setTimeout(skip,4450)
+ function schedule(){
+  if(!splash.classList.contains('skip')){
+   clearTimeout(timer)
+   timer=setTimeout(dismissIntro,2280)
+  }
+ }
+ timer=setTimeout(dismissIntro,3650)
+ if(paint.complete)paint.naturalWidth?schedule():dismissIntro()
+ else{paint.onload=schedule;paint.onerror=dismissIntro}
+ for(const name of ['pointerdown','wheel','keydown','hashchange'])window.addEventListener(name,dismissIntro,{signal:controls.signal,passive:true})
 }
 const labels=[['republic.webp','Republic Records'],['atlantic.webp','Atlantic Records'],['records.svg','RECORDS'],['columbia.webp','Columbia Records'],['g59.gif','G59 Records'],['interscope.svg','Interscope Records'],['rca.webp','RCA Records'],['island.webp','Island Records'],['pulse.webp','PULSE Records'],['empire.jpg','EMPIRE'],['galactic.png','Galactic Records']]
 const group=labels.map(([file,name])=>`<span><img loading="lazy" src="${file}" alt="${name}" draggable="false"></span>`).join('')
@@ -66,7 +82,7 @@ const reveal=new IntersectionObserver(entries=>{
  for(const entry of entries){
   if(!entry.isIntersecting)continue
   reveal.unobserve(entry.target)
-  const delay=$('#splash')?Math.max(0,2220-performance.now()):0
+  const delay=$('#splash:not(.skip)')?Math.max(0,2370-performance.now()):0
   const index=Number(entry.target.dataset.pos)
   motion(entry.target,[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'translateY(0)'}],560,delay+(index%3)*47)
  }
